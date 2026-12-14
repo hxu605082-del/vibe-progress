@@ -10,6 +10,7 @@ See what your agent is doing at a glance — without switching windows.
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](#requirements)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE.svg)](#requirements)
 [![Release](https://img.shields.io/github/v/release/hxu605082-del/vibe-progress)](https://github.com/hxu605082-del/vibe-progress/releases)
+[![CI](https://github.com/hxu605082-del/vibe-progress/actions/workflows/ci.yml/badge.svg)](https://github.com/hxu605082-del/vibe-progress/actions/workflows/ci.yml)
 
 <img src="assets/demo.gif" width="300" alt="vibe-progress demo">
 
@@ -213,7 +214,6 @@ It's single-instance and remembers its position. Launch it again: the second lau
 - [ ] Configurable theme (light mode)
 - [ ] `vibe-progress` as a Claude Code plugin marketplace entry
 - [ ] Cursor / Cline hook recipes (currently protocol-only)
-- [ ] CI workflow (needs the `workflow` scope on the publishing token — the file is ready)
 
 ## Credits
 
