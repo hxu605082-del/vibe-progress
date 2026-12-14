@@ -28,6 +28,15 @@ try {
         Check "UTF-8 BOM: $($f.Name)" $hasBom "missing BOM — PowerShell 5.1 will misparse non-ASCII text"
     }
 
+    # --- 0b. -Validate accepts good frames and rejects bad ones ---
+    $widget = Join-Path $here 'src\widget.ps1'
+    $goodOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $widget -Validate (Join-Path $here 'examples\v1-simple.progress.json') 2>&1
+    Check 'validate: good frame accepted' ($LASTEXITCODE -eq 0 -and ($goodOut -join ' ') -match '^OK') ($goodOut -join ' ')
+    $badFrame = Join-Path $tmp 'bad.json'
+    '{"title":"","percent":150}' | Set-Content $badFrame -Encoding UTF8
+    $badOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $widget -Validate $badFrame 2>&1
+    Check 'validate: invalid frame rejected' ($LASTEXITCODE -ne 0 -and ($badOut -join ' ') -match 'INVALID') ($badOut -join ' ')
+
     # --- 1. example frames are valid JSON with a title ---
     foreach ($f in Get-ChildItem (Join-Path $here 'examples') -Filter '*.json') {
         $ok = $false

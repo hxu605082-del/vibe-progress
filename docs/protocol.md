@@ -42,11 +42,21 @@ The widget reads one JSON file. Everything else — hooks, scripts, other agents
 
 | Condition | Card |
 |---|---|
-| `status=done` | green border; taskbar flashes 3× if not focused; stays open |
-| `status=failed` | red border; footer shows the reason |
+| `status=done` | green border; taskbar flashes 3× + 6-second toast if not focused; stays open |
+| `status=failed` | red border; footer shows the reason; taskbar flashes + toast once |
 | `percent=null` | big "进行中" instead of a number, bar empty |
 | `running` + file older than 5 min | footer "已中断？N 分钟未更新" |
 | `running` + file older than 1 min | footer "N 分钟未更新" |
+
+> The toast and the taskbar flash only fire on the **transition** into `done`/`failed` — restarting the widget on an already-finished frame stays quiet.
+
+## Validating a frame
+
+```powershell
+powershell -File src\widget.ps1 -Validate progress.json
+```
+
+Prints `OK  mode=v1  title=…  status=…  percent=…` and exits 0, or lists the problems (missing `title`, `percent` outside 0–100, unknown `status`, bad `updatedAt`) and exits 1. No window is opened, so it is safe in CI and in hook tests.
 
 ## Legacy profiles (still supported)
 

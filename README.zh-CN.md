@@ -26,8 +26,9 @@
 - **诚实的进度**：agent 不知道总量时 `percent` 写 `null`，卡片显示「进行中」而不是编一个数字
 - **迷你条**：拖到屏幕边缘（≤26px）收成 332×94 小条；拖离（>60px）或双击展开
 - **不挡事**：无边框置顶、可调透明度、可缩放、记住位置
+- **完成有两重提醒**：任务栏闪 3 下 + 右下角气泡 6 秒（点一下回到卡片）
 - **不会白屏**：半截 JSON 直接忽略并保留上一帧，冷启动有缓存兜底
-- **完成提醒**：切走时闪任务栏
+- **`-Validate`**：接自己的写入器之前先校验一帧，错了会指出具体问题
 - **多任务仪表盘**：JSON 里有 `tasks` 就一行一个任务
 - **窗口内编辑**：右键「编辑任务」，原子写回、保留未知字段
 
@@ -71,9 +72,9 @@ powershell -File .\src\widget.ps1 -Data .\examples\v1-simple.progress.json
 |---|---|---|
 | ![running](assets/shot-unknown.png) | ![done](assets/shot-done.png) | ![mini](assets/shot-mini.png) |
 
-| 步骤模式（旧格式） | 多任务 |
-|---|---|
-| ![stages](assets/shot-stages.png) | ![multi](assets/shot-multi.png) |
+| 步骤模式（旧格式） | 多任务 | 完成气泡 |
+|---|---|---|
+| ![stages](assets/shot-stages.png) | ![multi](assets/shot-multi.png) | ![toast](assets/shot-toast.png) |
 
 ## 限制
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] — 2026-12-14
+
+### Added
+- **Completion toast** — a 6-second card in the bottom-right corner next to the taskbar flash; click it to bring the main card forward. Shown once per transition into `done` or `failed`
+- **`-Validate <file>`** — validate a frame without opening a window; prints `OK mode=… title=… status=… percent=…` or exits non-zero with the exact problems
+- **BOM guard** — `tests/smoke.ps1` now fails if any `.ps1` loses its UTF-8 BOM, and checks `-Validate` on a good and a bad frame
+
+### Fixed
+- The desktop copy of the widget stopped launching after an edit that stripped the BOM: PowerShell 5.1 read the file as ANSI, a Chinese comment broke the parse, and the hidden console swallowed the error. All scripts are BOM-checked now
+- `failed` now flashes the taskbar and shows a toast once, matching `done`
+
 ## [0.2.0] — 2026-12-14
 
 ### Added

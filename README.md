@@ -36,8 +36,10 @@ No account. No cloud. No app to open. One PowerShell file, one JSON file, three 
 - **Honest progress** — when the agent doesn't know the total, `percent` is `null` and the card says "进行中" instead of inventing a number
 - **Mini mode** — drag it to any screen edge and it collapses into a 332×94 bar; drag away or double-click to expand
 - **Stays out of your way** — frameless, always-on-top, adjustable opacity, resizable, remembers position
+- **Two ways to get your attention on completion** — taskbar flash and a 6-second toast in the corner (click it to jump back)
 - **Never shows a blank card** — half-written JSON is ignored, the last good frame is kept, and a cached frame covers cold starts
 - **Taskbar flash on completion** — because you've already tabbed away
+- **`-Validate`** — check any frame before wiring up a producer; exits non-zero with the exact problem
 - **Multi-task dashboard** — when a JSON has a `tasks` array, it shows every task with its own bar
 - **Click-to-edit** — right-click → 编辑任务 to fix the title or tick off steps (writes back atomically, preserves unknown fields)
 
@@ -97,6 +99,17 @@ $frame = '{"v":1,"title":"build","status":"running","step":"tests","detail":"12/
 Move-Item -Force "$env:USERPROFILE\.vibe-progress\progress.json.tmp" "$env:USERPROFILE\.vibe-progress\progress.json"
 ```
 
+### Validate a frame
+
+Before wiring up your own producer, check a frame (no window is opened):
+
+```powershell
+powershell -File .\src\widget.ps1 -Validate .\progress.json
+# OK  mode=v1  title=build  status=running  percent=null
+```
+
+Invalid frames exit non-zero and list the problems (missing title, `percent` out of range, bad `status`, malformed `updatedAt`).
+
 ## Protocol
 
 The full contract lives in [docs/protocol.md](docs/protocol.md). The short version:
@@ -124,9 +137,9 @@ The full contract lives in [docs/protocol.md](docs/protocol.md). The short versi
 |---|---|---|
 | ![running](assets/shot-unknown.png) | ![done](assets/shot-done.png) | ![mini](assets/shot-mini.png) |
 
-| Stages mode (legacy) | Multi-task dashboard |
-|---|---|
-| ![stages](assets/shot-stages.png) | ![multi](assets/shot-multi.png) |
+| Stages mode (legacy) | Multi-task dashboard | Completion toast |
+|---|---|---|
+| ![stages](assets/shot-stages.png) | ![multi](assets/shot-multi.png) | ![toast](assets/shot-toast.png) |
 
 ## How it works
 

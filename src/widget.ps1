@@ -12,7 +12,8 @@ param(
     [string]$Data,
     [string]$State,
     [switch]$EditOnStart,
-    [switch]$NoMutex
+    [switch]$NoMutex,
+    [switch]$Validate
 )
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -22,6 +23,44 @@ try {
     Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class DpiHelper { [DllImport("shcore.dll")] public static extern int SetProcessDpiAwareness(int v); }' -ErrorAction SilentlyContinue
     [DpiHelper]::SetProcessDpiAwareness(2) | Out-Null
 } catch {}
+
+# ---------- -Validate：只校验一帧数据，不开窗口 ----------
+if ($Validate) {
+    if (-not $Data) { Write-Host '用法: widget.ps1 -Validate <progress.json>'; exit 2 }
+    if (-not (Test-Path $Data)) { Write-Host "文件不存在: $Data"; exit 2 }
+    $raw = [IO.File]::ReadAllText((Resolve-Path $Data).Path, [Text.Encoding]::UTF8)
+    $d = $null
+    try { $d = $raw | ConvertFrom-Json } catch {
+        Write-Host "INVALID 不是合法 JSON: $($_.Exception.Message)"; exit 1
+    }
+    $names = @($d.PSObject.Properties.Name)
+    $problems = @()
+    if (-not $d.title) { $problems += '缺少 title' }
+    if ($names -contains 'percent' -and $null -ne $d.percent) {
+        $pv = 0.0
+        if (-not [double]::TryParse([string]$d.percent, [ref]$pv)) { $problems += "percent 不是数字: $($d.percent)" }
+        elseif ($pv -lt 0 -or $pv -gt 100) { $problems += "percent 超出 0-100: $pv" }
+    }
+    if ($names -contains 'status' -and $d.status -and @('running', 'done', 'failed') -notcontains ([string]$d.status).ToLowerInvariant()) {
+        $problems += "status 非法: $($d.status)（应为 running / done / failed）"
+    }
+    if ($names -contains 'updatedAt' -and $d.updatedAt) {
+        try { [void][DateTimeOffset]::Parse([string]$d.updatedAt) } catch { $problems += "updatedAt 不是 ISO8601: $($d.updatedAt)" }
+    }
+    $taskCount = 0
+    if ($names -contains 'tasks' -and $d.tasks) { $taskCount = @($d.tasks | Where-Object { $null -ne $_ }).Count }
+    $stageCount = 0
+    if ($names -contains 'stages' -and $d.stages) { $stageCount = @($d.stages | Where-Object { $null -ne $_ }).Count }
+    $mode = if ($taskCount -gt 0) { 'tasks' } elseif ($stageCount -gt 0) { 'stages' } elseif (($names -contains 'percent') -or ($names -contains 'step')) { 'v1' } else { 'unknown' }
+
+    if ($problems.Count -gt 0) {
+        Write-Host "INVALID ($mode)"
+        $problems | ForEach-Object { Write-Host "  - $_" }
+        exit 1
+    }
+    Write-Host ("OK  mode={0}  title={1}  status={2}  percent={3}" -f $mode, $d.title, $(if ($d.status) { $d.status } else { 'running' }), $(if ($null -eq $d.percent) { 'null' } else { $d.percent }))
+    exit 0
+}
 
 if (-not $Data) {
     $candidate = Join-Path $PSScriptRoot 'progress.json'
@@ -60,8 +99,7 @@ try { [IO.File]::WriteAllText($pidFile, "$PID", (New-Object Text.UTF8Encoding($f
 
 function Read-Text([string]$path) {
     try { return [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) } catch { return $null }
-}
-function Write-Text([string]$path, [string]$text) {
+}function Write-Text([string]$path, [string]$text) {
     $dir = Split-Path -Parent $path
     if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding($false)))
@@ -315,6 +353,59 @@ $miniTitle3 = $miniWin.FindName('miniTitle3')
 $miniPct3 = $miniWin.FindName('miniPct3')
 $miniFill3 = $miniWin.FindName('miniFill3')
 
+# ---------- 完成通知（右下角小气泡，6 秒后消失） ----------
+[xml]$toastXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        Width="340" Height="104" FontFamily="Microsoft YaHei UI">
+  <Border x:Name="toastCard" Margin="10" CornerRadius="14" Background="#FF1A1D21"
+          BorderBrush="#33FFFFFF" BorderThickness="1">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.5" Color="#000000"/>
+    </Border.Effect>
+    <Grid Margin="16,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border x:Name="toastDot" Grid.Column="0" Width="8" Height="8" CornerRadius="4"
+              Background="#7FBF8C" VerticalAlignment="Top" Margin="0,6,10,0"/>
+      <StackPanel Grid.Column="1">
+        <TextBlock x:Name="toastTitle" Foreground="#F4F6F2" FontSize="12.5" FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="toastText" Foreground="#9AA096" FontSize="11" Margin="0,4,0,0"
+                   TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>
+'@
+$toastWin = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $toastXaml))
+$toastCard = $toastWin.FindName('toastCard')
+$toastTitle = $toastWin.FindName('toastTitle')
+$toastText = $toastWin.FindName('toastText')
+$toastDot = $toastWin.FindName('toastDot')
+$script:toastTimer = $null
+
+function Show-Toast([string]$title, [string]$text, [string]$kind = 'done') {
+    try {
+        $toastTitle.Text = if ($title) { $title } else { '任务' }
+        $toastText.Text = $text
+        $toastDot.Background = Brush $(if ($kind -eq 'failed') { '#D08A84' } else { '#7FBF8C' })
+        $wa = [System.Windows.SystemParameters]::WorkArea
+        $toastWin.Left = $wa.Right - $toastWin.Width - 16
+        $toastWin.Top = $wa.Bottom - $toastWin.Height - 16
+        $toastWin.Show()
+        if ($script:toastTimer) { $script:toastTimer.Stop() }
+        $script:toastTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $script:toastTimer.Interval = [TimeSpan]::FromSeconds(6)
+        $script:toastTimer.Add_Tick({ try { $script:toastTimer.Stop(); $toastWin.Hide() } catch {} })
+        $script:toastTimer.Start()
+    } catch {}
+}
+
 function Brush([string]$hex) { [Windows.Media.BrushConverter]::new().ConvertFromString($hex) }
 $C = @{ done='#7FBF8C'; current='#E4C87F'; todo='#2C3034'; text='#F4F6F2'; muted='#9AA096'; dim='#6E746C'
         ok='#4E8F63'; bad='#B4534B' }
@@ -322,6 +413,7 @@ $C = @{ done='#7FBF8C'; current='#E4C87F'; todo='#2C3034'; text='#F4F6F2'; muted
 $script:opacity = 0.96
 $script:lastGood = $null
 $script:closedForDone = $false
+$script:notifiedFailed = $false
 $script:docked = $false
 $script:dockEdge = 'right'
 $script:fullW = 400; $script:fullH = 560
@@ -596,6 +688,11 @@ function Render {
         $card.BorderBrush = Brush $C.bad; $card.BorderThickness = '1.5'
         $txtFoot.Text = "失败：" + $(if ($d.error) { $d.error } else { '未提供原因' })
         $txtFoot.Foreground = Brush '#D08A84'
+        if (-not $script:notifiedFailed -and $script:sawRunning) {
+            $script:notifiedFailed = $true
+            Flash-Taskbar
+            Show-Toast $d.title ("失败：" + $(if ($d.error) { $d.error } else { '未提供原因' })) 'failed'
+        }
     } elseif ($status -eq 'done') {
         $card.BorderBrush = Brush $C.ok; $card.BorderThickness = '1.5'
         $txtFoot.Text = "已完成"
@@ -603,8 +700,9 @@ function Render {
         # 从「进行中」变成「完成」的那一刻提醒一次；不自动关窗，避免完成信号被吞掉
         if (-not $script:closedForDone -and -not $script:editing -and $script:sawRunning) {
             $script:closedForDone = $true
-            $txtFoot.Text = "已完成 · 任务栏闪 3 次提醒"
+            $txtFoot.Text = "已完成 · 任务栏闪 3 次 + 右下角通知"
             Flash-Taskbar
+            Show-Toast $d.title '已完成' 'done'
         }
     } else {
         $script:sawRunning = $true
@@ -791,6 +889,7 @@ Clamp-ToScreen
 
 # ---------- 迷你窗口交互 ----------
 $miniCardBg.Add_MouseLeftButtonDown({ try { $miniWin.DragMove() } catch {}; Update-MiniDock })
+$toastCard.Add_MouseLeftButtonDown({ try { $toastWin.Hide(); if ($script:docked) { Exit-Dock }; $win.Show(); $win.Activate() } catch {} })
 $miniWin.Add_MouseDoubleClick({ Exit-Dock })
 $miniBgMenu = New-Object Windows.Controls.ContextMenu
 $miMiniExit = New-Object Windows.Controls.MenuItem; $miMiniExit.Header = '退出'; $miMiniExit.Add_Click({ $miniWin.Close(); $win.Close() })
