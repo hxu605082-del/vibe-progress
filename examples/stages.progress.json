@@ -1,0 +1,13 @@
+{
+  "task_id": "demo-1",
+  "status": "running",
+  "title": "重构登录模块",
+  "subtitle": "Cursor 会话 · 3 个文件",
+  "detail": "跑测试中",
+  "stages": [
+    { "name": "读现有代码", "state": "done" },
+    { "name": "抽离校验逻辑", "state": "active" },
+    { "name": "补单元测试", "state": "pending" },
+    { "name": "改旧调用点", "state": "skipped" }
+  ]
+}

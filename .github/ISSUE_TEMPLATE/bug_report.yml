@@ -1,0 +1,41 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: check [docs/troubleshooting.md](../blob/main/docs/troubleshooting.md).
+        Most "card doesn't appear" reports are a second instance hiding the first — launching again brings it forward.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      placeholder: The card disappeared after I dragged it to the right edge...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: main @ a1b2c3d
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version + display scaling
+      placeholder: Windows 11 24H2, 200% scaling, two monitors
+  - type: textarea
+    id: data
+    attributes:
+      label: progress.json content
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Any output
+      description: Run the widget manually from a terminal and paste what it prints.
+      render: text

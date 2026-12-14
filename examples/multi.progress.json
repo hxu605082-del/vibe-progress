@@ -1,0 +1,10 @@
+{
+  "title": "今日三件事",
+  "subtitle": "Cursor 会话 · 3 个任务",
+  "tasks": [
+    { "title": "重构登录模块", "percent": 62, "detail": "抽离校验逻辑" },
+    { "title": "修 #412 内存泄漏", "percent": 30, "detail": "定位到 WebSocket 回调" },
+    { "title": "写周报", "percent": 100, "detail": "已提交" },
+    { "title": "回邮件", "percent": 0 }
+  ]
+}

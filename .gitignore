@@ -1,0 +1,15 @@
+# runtime artifacts
+*.pid
+*.tmp
+*.last.json
+hook_error.log
+widget_state.json
+widget_state.json.bak-*
+
+# user data
+progress.json
+
+# local
+.vscode/
+.idea/
+*.log
