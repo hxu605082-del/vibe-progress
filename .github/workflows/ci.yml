@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PowerShell version
+        shell: pwsh
+        run: $PSVersionTable.PSVersion
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -ErrorAction SilentlyContinue
+          $issues = Invoke-ScriptAnalyzer -Path ./src -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost
+          $issues | Format-Table -AutoSize
+          if ($issues | Where-Object { $_.Severity -eq 'Error' }) { exit 1 }
+
+      - name: Smoke tests
+        shell: powershell
+        run: ./tests/smoke.ps1
+
+      - name: Validate examples
+        shell: pwsh
+        run: |
+          Get-ChildItem ./examples/*.json | ForEach-Object {
+            $null = Get-Content $_ -Raw | ConvertFrom-Json
+            Write-Host "ok $($_.Name)"
+          }
