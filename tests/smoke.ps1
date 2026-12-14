@@ -19,6 +19,15 @@ $tmp = Join-Path $env:TEMP ("vibe-progress-test-" + [guid]::NewGuid().ToString('
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 try {
+    # --- 0. every script must start with a UTF-8 BOM ---
+    # PowerShell 5.1 reads BOM-less files as ANSI; Chinese comments then break parsing
+    # and the widget fails to start with a confusing error.
+    foreach ($f in Get-ChildItem (Join-Path $here 'src') -Filter '*.ps1') {
+        $bytes = [IO.File]::ReadAllBytes($f.FullName)
+        $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 239 -and $bytes[1] -eq 187 -and $bytes[2] -eq 191)
+        Check "UTF-8 BOM: $($f.Name)" $hasBom "missing BOM — PowerShell 5.1 will misparse non-ASCII text"
+    }
+
     # --- 1. example frames are valid JSON with a title ---
     foreach ($f in Get-ChildItem (Join-Path $here 'examples') -Filter '*.json') {
         $ok = $false
