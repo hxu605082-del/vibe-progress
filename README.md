@@ -9,6 +9,7 @@ See what your agent is doing at a glance — without switching windows.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](#requirements)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE.svg)](#requirements)
+[![Release](https://img.shields.io/github/v/release/hxu605082-del/vibe-progress)](https://github.com/hxu605082-del/vibe-progress/releases)
 
 <img src="assets/demo.gif" width="300" alt="vibe-progress demo">
 
@@ -179,14 +180,40 @@ See [docs/troubleshooting.md](docs/troubleshooting.md). The common ones:
 | Nothing happens on Stop | Check the Claude Code hook log / run `hook-writer.ps1` manually |
 | Window is off-screen | It clamps on startup; if it somehow escaped, delete `widget_state.json` next to the data file |
 
+## FAQ
+
+**Why not just a terminal bell / desktop notification?**
+Agent CLIs already print when they finish — in a terminal you're not looking at. The card lives outside the terminal, shows *how far* (not just "done"), and survives the tab switch. The toast/flash are only the last step; the resting state is the progress.
+
+**Why not a Claude Code plugin only?**
+Hooks are the integration, not the product. Any tool that can write a JSON file can drive it — the protocol is documented and validated with `-Validate`.
+
+**Does it work with Cursor / Cline / Aider?**
+The widget side is agent-agnostic. The bundled installer only wires Claude Code hooks; for other agents, write the JSON from their hook/status mechanism (or a wrapper script) using `docs/protocol.md`.
+
+**Why Windows-only?**
+WPF. A cross-platform version would be a different renderer (Electron/Tauri) and defeats the zero-dependency goal. If someone wants to port the protocol side, the file contract is stable.
+
+**Does it send anything over the network?**
+No. One JSON file read every 1.5 seconds; no telemetry, no account.
+
+**Is `percent: null` really better than an estimate?**
+The agent usually doesn't know the total. A made-up 37% trains you to distrust the number; "in progress" plus the current step is honest. If you *do* know the total, send a number.
+
+**The card disappeared — did it crash?**
+It's single-instance and remembers its position. Launch it again: the second launch brings the existing window (or mini bar) back to the front. See [troubleshooting](docs/troubleshooting.md).
+
 ## Roadmap
 
-- [ ] Toast notification on completion (in addition to taskbar flash)
-- [ ] Configurable theme (light mode)
-- [ ] `vibe-progress` as a Claude Code plugin marketplace entry
+- [x] Toast notification on completion (in addition to taskbar flash)
+- [x] `-Validate` frame checker
 - [x] Per-write mutex between hook writer and in-window editor
 - [x] Cold-start frame cache
 - [x] Stale / abandoned detection
+- [ ] Configurable theme (light mode)
+- [ ] `vibe-progress` as a Claude Code plugin marketplace entry
+- [ ] Cursor / Cline hook recipes (currently protocol-only)
+- [ ] CI workflow (needs the `workflow` scope on the publishing token — the file is ready)
 
 ## Credits
 
