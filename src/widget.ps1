@@ -745,6 +745,8 @@ function Exit-Dock {
     $miniWin.Hide()
     $win.Show()
     $win.Topmost = $true
+    # 停靠期间 Render 会提前返回（主视图没更新），展开时强制重绘一次，否则主窗口是空的
+    try { Render -Force } catch {}
     if ($script:dockEdge -eq 'left' -or $script:dockEdge -eq 'right') {
         $win.Left = $miniWin.Left
         $win.Top = $miniWin.Top
@@ -914,7 +916,7 @@ $grip.Add_DragCompleted({ if (-not $script:docked) { $script:fullW = [int]$win.W
 
 $menu = New-Object Windows.Controls.ContextMenu
 $miEdit = New-Object Windows.Controls.MenuItem; $miEdit.Header = '编辑任务'; $miEdit.Add_Click({ Open-Edit })
-$miRefresh = New-Object Windows.Controls.MenuItem; $miRefresh.Header = '刷新'; $miRefresh.Add_Click({ Render })
+$miRefresh = New-Object Windows.Controls.MenuItem; $miRefresh.Header = '刷新'; $miRefresh.Add_Click({ Render -Force })
 
 $miOpacity = New-Object Windows.Controls.MenuItem; $miOpacity.Header = '透明度'
 foreach ($v in @(1.0, 0.95, 0.85, 0.75, 0.6)) {
